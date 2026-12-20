@@ -32,14 +32,17 @@ st.write(
 @st.cache_resource
 def load_data_and_train():
     df = pd.read_csv("tk_sms_spam_dataset.csv", encoding="utf-8-sig")
-    df["text"] = df["text"].fillna("")
 
     feedback_file = "user_feedback.csv"
     if os.path.exists(feedback_file):
         df_feedback = pd.read_csv(feedback_file, encoding="utf-8-sig")
         if not df_feedback.empty:
-            df_feedback["text"] = df_feedback["text"].fillna("")
             df = pd.concat([df, df_feedback], ignore_index=True)
+
+    df = df.dropna(subset=["text", "label"])
+    df["text"] = df["text"].astype(str).str.strip()
+    df["label"] = df["label"].astype(str).str.strip()
+    df = df[df["label"].isin(["spam", "ham"])]
 
     model = Pipeline([
         ("tfidf", TfidfVectorizer(ngram_range=(1, 2))),
